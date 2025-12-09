@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ичери‑Шехер — фото и история + игра</title>
+<style>
+  body {
+    margin: 0;
+    padding: 0;
+    font-family: Arial, sans-serif;
+    background: #0a1f44;
+    color: #f0f0f0;
+    text-align: center;
+  }
+  .container {
+    max-width: 600px;
+    margin: 20px auto;
+    padding: 0 15px;
+  }
+  .carousel {
+    position: relative;
+    width: 100%;
+    overflow: hidden;
+    border-radius: 12px;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.5);
+    margin-bottom: 20px;
+  }
+  .carousel img {
+    width: 100%;
+    height: auto;
+    display: none;
+    border-radius: 12px;
+  }
+  .carousel img.active {
+    display: block;
+    animation: fade 1s;
+  }
+  @keyframes fade { from {opacity:0;} to {opacity:1;} }
+
+  .btn, .playBtn, .resetBtn {
+    display: block;
+    width: 100%;
+    max-width: 300px;
+    margin: 20px auto;
+    padding: 15px;
+    background: #ffb300;
+    color: #0a1f44;
+    font-size: 18px;
+    border: none;
+    border-radius: 25px;
+    cursor: pointer;
+    font-weight: bold;
+  }
+
+  .cloud {
+    text-align: left;
+    padding: 20px;
+    background: rgba(20, 40, 80, 0.95);
+    border-radius: 20px;
+    box-shadow: 0 4px 25px rgba(0,0,0,0.5);
+    font-size: 18px;
+    line-height: 1.6;
+    max-width: 90%;
+    margin: 20px auto;
+    opacity: 0;
+    transition: 0.5s ease;
+  }
+  .cloud.show { opacity: 1; }
+
+  .game { display: none; margin-top: 30px; }
+  .board {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    grid-gap: 3vw;
+    width: 90vw;
+    max-width: 400px;
+    margin: 0 auto 15px;
+  }
+  .cell {
+    background: #fff5d1;
+    border: 2px solid #ffa500;
+    border-radius: 12px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    cursor: pointer;
+    aspect-ratio: 1 / 1; /* квадрат */
+    font-size: 0; /* обнуляем размер, чтобы не растягивало */
+  }
+  .cell span {
+    font-size: 8vw; /* символы адаптированы под экран */
+  }
+  .cell:hover { background: #ffe9b0; }
+  .cell:active { transform: scale(1.05); }
+  .message { font-size: 5vw; margin-bottom: 10px; color: #fff; font-weight: bold; }
+  .resetBtn {
+    width: 70%;
+    max-width: 250px;
+    font-size: 18px;
+    padding: 12px;
+  }
+</style>
+</head>
+<body>
+
+<div class="container" id="mainContent">
+  <!-- Карусель -->
+  <div class="carousel">
+    <img src="https://icherisheher.gov.az/uploads/media/1490354440_2.jpg" class="active" alt="Узкая улица Ичери‑Шехер">
+    <img src="https://azerbaijan.az/uploads/news-files/melumatlar/Paytaxt/VUQ_6844.jpg" alt="Старый город Баку — улица">
+    <img src="https://xalqqazeti.az/uploads/news/179836/WhatsApp-Image-2025-09-14-at-18.49.40.jpeg" alt="Ичери‑Шехер, Баку — улица"></div>
+
+  <button class="btn" id="infoBtn">Узнать про Ичери‑Шехер</button>
+
+  <div id="infoCloud" class="cloud">
+    <strong>О Ичери‑Шехер</strong><br>
+    Ичери‑Шехер — древняя крепость и старейшая часть Баку, историко‑архитектурный заповедник.
+    Здесь можно увидеть узкие мощёные улочки, старинные дома с деревянными балконами и арочные проходы, ведущие в скрытые дворики.<br><br>
+    Среди достопримечательностей — знаменитая Девичья башня, дворцы местных правителей, мечети XIII–XVIII веков и музеи с историческими экспонатами.
+    Многие улицы и дома сохранили атмосферу Средневековья.
+    По легенде, Ичери‑Шехер защищала город от врагов, и каждый камень здесь хранит память о событиях прошлого.<br><br>
+    Прогулка по Ичери‑Шехер — это путешествие во времени: ремесленные мастерские, маленькие кафе, сувенирные лавки и атмосферные дворики создают неповторимый дух старого города.
+  </div>
+
+  <button class="playBtn" id="playBtn" style="display:none;">Поиграть в игру 🦁 vs 🐯</button>
+</div>
+
+<!-- Игра Лев vs Тигр -->
+<div class="game" id="game">
+  <div class="message" id="gameMessage">Ход 🦁</div>
+  <div class="board" id="board">
+    <div class="cell" data-index="0"></div>
+    <div class="cell" data-index="1"></div>
+    <div class="cell" data-index="2"></div>
+    <div class="cell" data-index="3"></div>
+    <div class="cell" data-index="4"></div>
+    <div class="cell" data-index="5"></div>
+    <div class="cell" data-index="6"></div>
+    <div class="cell" data-index="7"></div>
+    <div class="cell" data-index="8"></div>
+  </div>
+  <button class="resetBtn" onclick="resetGame()">Сбросить игру</button>
+</div>
+
+<script>
+  // Карусель
+  const images = document.querySelectorAll('.carousel img');
+  let current = 0;
+  setInterval(() => {
+    images[current].classList.remove('active');
+    current = (current + 1) % images.length;
+    images[current].classList.add('active');
+  }, 5000);
+
+  // Озвучка информации
+  const infoBtn = document.getElementById('infoBtn');
+  const infoCloud = document.getElementById('infoCloud');
+  const playBtn = document.getElementById('playBtn');
+  const mainContent = document.getElementById('mainContent');
+
+  infoBtn.addEventListener('click', () => {
+    infoCloud.classList.add("show");
+    const text = infoCloud.innerText;
+
+    const msg = new SpeechSynthesisUtterance(text);
+    msg.lang = "ru-RU";
+    window.speechSynthesis.speak(msg);
+
+    msg.onend = () => {
+      playBtn.style.display = "block";
+    }
+  });
+
+  // Показ игры после нажатия кнопки
+  playBtn.addEventListener('click', () => {
+    mainContent.style.display = "none";
+    document.getElementById('game').style.display = "block";
+  });
+
+  // --- Игра Лев vs Тигр ---
+  let board = ["","","","","","","","",""];
+  let gameActive = true;
+
+  const messageEl = document.getElementById("gameMessage");
+  const cells = document.querySelectorAll(".cell");
+  const winCombos = [
+    [0,1,2],[3,4,5],[6,7,8],
+    [0,3,6],[1,4,7],[2,5,8],
+    [0,4,8],[2,4,6]
+  ];
+
+  function checkWin(player) {
+    return winCombos.some(combo => combo.every(i => board[i] === player));
+  }
+
+  function playerMove(index) {
+    if (board[index] !== "" || !gameActive) return;
+    board[index] = "🦁";
+    cells[index].innerHTML = "<span>🦁</span>";
+
+    if (checkWin("🦁")) {
+      messageEl.textContent = "Победил 🦁!";
+      gameActive = false;
+      return;
+    }
+    if (board.every(cell => cell !== "")) {
+      messageEl.textContent = "Ничья!";
+      gameActive = false;
+      return;
+    }
+    messageEl.textContent = "Ход 🐯";
+    setTimeout(botMove, 500);
+  }
+
+  function botMove() {
+    let emptyIndices = board.map((val,i) => val === "" ? i : null).filter(i => i!==null);
+    if (emptyIndices.length===0) return;
+    let moveIndex = emptyIndices[Math.floor(Math.random()*emptyIndices.length)];
+    board[moveIndex] = "🐯";
+    cells[moveIndex].innerHTML = "<span>🐯</span>";
+
+    if (checkWin("🐯")) {
+      messageEl.textContent = "Победил 🐯!";
+      gameActive = false;
+      return;
+    }
+    if (board.every(cell => cell !== "")) {
+      messageEl.textContent = "Ничья!";
+      gameActive = false;
+      return;
+    }
+    messageEl.textContent = "Ход 🦁";
+  }
+
+  cells.forEach(cell => {
+    cell.addEventListener("click", () => {
+      if(!gameActive) return;
+      const index = cell.dataset.index;
+      playerMove(index);
+    });
+  });
+
+  function resetGame() {
+    board = ["","","","","","","","",""];
+    gameActive = true;
+    messageEl.textContent = "Ход 🦁";
+    cells.forEach(cell => cell.innerHTML = "");
+  }
+</script>
+</body>
+</html>
